@@ -59,6 +59,9 @@ public class OpenApiConfig {
                                 .description("Consulta de lotes de insumos y sus vencimientos"),
                         new Tag()
                                 .name("Mermas")
-                                .description("Registro de mermas y pérdidas de insumos por lote")));
+                                .description("Registro de mermas y pérdidas de insumos por lote"),
+                        new Tag()
+                                .name("Reportes")
+                                .description("Reportes de mermas para administradores")));
     }
 }

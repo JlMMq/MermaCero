@@ -59,6 +59,80 @@ class MermaRepositorioTest {
         assertThat(mermas.get(0).getUsuario().getNombre()).isEqualTo("Cocinero");
     }
 
+    @Test
+    void debeAgruparLasMermasPorInsumoYMotivoSumandoCantidadYCosto() {
+        Fixture f = prepararFixture();
+        Insumo arroz = entityManager.persist(new Insumo("Arroz", UnidadMedida.KG, "Varios", BigDecimal.ONE));
+        guardarMerma(f, f.insumo(), MotivoMerma.DETERIORO, "1.000", "2.00", LocalDate.now());
+        guardarMerma(f, f.insumo(), MotivoMerma.DETERIORO, "2.000", "3.00", LocalDate.now());
+        guardarMerma(f, f.insumo(), MotivoMerma.VENCIMIENTO, "1.500", "10.00", LocalDate.now());
+        guardarMerma(f, arroz, MotivoMerma.OTRO, "4.000", "1.00", LocalDate.now());
+
+        List<MermaAgrupada> filas = mermaRepositorio.agruparPorInsumoYMotivo(
+                LocalDate.now().minusDays(1), LocalDate.now());
+
+        assertThat(filas).hasSize(3);
+        assertThat(filas.get(0).insumoNombre()).isEqualTo("Papa amarilla");
+        assertThat(filas.get(0).motivo()).isEqualTo(MotivoMerma.VENCIMIENTO);
+        assertThat(filas.get(0).cantidad()).isEqualByComparingTo("1.500");
+        assertThat(filas.get(0).costo()).isEqualByComparingTo("10.00");
+        assertThat(filas.get(0).unidadMedida()).isEqualTo(UnidadMedida.KG);
+        assertThat(filas.get(1).insumoId()).isEqualTo(f.insumo().getId());
+        assertThat(filas.get(1).motivo()).isEqualTo(MotivoMerma.DETERIORO);
+        assertThat(filas.get(1).cantidad()).isEqualByComparingTo("3.000");
+        assertThat(filas.get(1).costo()).isEqualByComparingTo("5.00");
+        assertThat(filas.get(2).insumoNombre()).isEqualTo("Arroz");
+        assertThat(filas.get(2).costo()).isEqualByComparingTo("1.00");
+    }
+
+    @Test
+    void debeIncluirLosDosExtremosDelRangoYExcluirLasMermasFueraDeEl() {
+        Fixture f = prepararFixture();
+        LocalDate desde = LocalDate.now().minusDays(5);
+        LocalDate hasta = LocalDate.now().minusDays(2);
+        guardarMerma(f, f.insumo(), MotivoMerma.OTRO, "1.000", "1.00", desde.minusDays(1));
+        guardarMerma(f, f.insumo(), MotivoMerma.DETERIORO, "1.000", "2.00", desde);
+        guardarMerma(f, f.insumo(), MotivoMerma.VENCIMIENTO, "1.000", "4.00", hasta);
+        guardarMerma(f, f.insumo(), MotivoMerma.ERROR_PREPARACION, "1.000", "8.00", hasta.plusDays(1));
+
+        List<MermaAgrupada> filas = mermaRepositorio.agruparPorInsumoYMotivo(desde, hasta);
+
+        assertThat(filas).extracting(MermaAgrupada::motivo)
+                .containsExactly(MotivoMerma.VENCIMIENTO, MotivoMerma.DETERIORO);
+    }
+
+    @Test
+    void debeDevolverUnaListaVaciaCuandoNoHayMermasEnElRango() {
+        Fixture f = prepararFixture();
+        guardarMerma(f, f.insumo(), MotivoMerma.OTRO, "1.000", "1.00", LocalDate.now().minusDays(30));
+
+        List<MermaAgrupada> filas = mermaRepositorio.agruparPorInsumoYMotivo(
+                LocalDate.now().minusDays(7), LocalDate.now());
+
+        assertThat(filas).isEmpty();
+    }
+
+    @Test
+    void debeTotalizarElCostoYLaCantidadDeMermasEntreFechas() {
+        Fixture f = prepararFixture();
+        guardarMerma(f, f.insumo(), MotivoMerma.DETERIORO, "1.000", "2.50", LocalDate.now());
+        guardarMerma(f, f.insumo(), MotivoMerma.VENCIMIENTO, "1.000", "7.50", LocalDate.now());
+        guardarMerma(f, f.insumo(), MotivoMerma.OTRO, "1.000", "99.00", LocalDate.now().minusDays(40));
+
+        TotalMermas total = mermaRepositorio.totalEntreFechas(LocalDate.now().minusDays(1), LocalDate.now());
+
+        assertThat(total.costo()).isEqualByComparingTo("10.00");
+        assertThat(total.cantidad()).isEqualTo(2L);
+    }
+
+    @Test
+    void debeDevolverCostoNuloYCantidadCeroCuandoNoHayMermasEntreFechas() {
+        TotalMermas total = mermaRepositorio.totalEntreFechas(LocalDate.now().minusDays(1), LocalDate.now());
+
+        assertThat(total.costo()).isNull();
+        assertThat(total.cantidad()).isZero();
+    }
+
     private record Fixture(Insumo insumo, Lote lote, Usuario usuario) {
     }
 
@@ -72,6 +146,11 @@ class MermaRepositorioTest {
         compra.agregarLote(lote);
         entityManager.persist(lote);
         return new Fixture(insumo, lote, usuario);
+    }
+
+    private Merma guardarMerma(Fixture f, Insumo insumo, MotivoMerma motivo, String cantidad, String costo, LocalDate fecha) {
+        return entityManager.persist(new Merma(
+                insumo, f.lote(), new BigDecimal(cantidad), motivo, new BigDecimal(costo), fecha, f.usuario()));
     }
 
     private Merma guardarMerma(Fixture f, LocalDate fecha) {

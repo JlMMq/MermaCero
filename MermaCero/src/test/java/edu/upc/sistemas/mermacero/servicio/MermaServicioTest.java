@@ -1,6 +1,7 @@
 package edu.upc.sistemas.mermacero.servicio;
 
 import edu.upc.sistemas.mermacero.excepcion.RecursoNoEncontradoException;
+import edu.upc.sistemas.mermacero.excepcion.SolicitudInvalidaException;
 import edu.upc.sistemas.mermacero.excepcion.StockInsuficienteException;
 import edu.upc.sistemas.mermacero.modelo.Insumo;
 import edu.upc.sistemas.mermacero.modelo.Lote;
@@ -10,7 +11,9 @@ import edu.upc.sistemas.mermacero.modelo.Rol;
 import edu.upc.sistemas.mermacero.modelo.UnidadMedida;
 import edu.upc.sistemas.mermacero.modelo.Usuario;
 import edu.upc.sistemas.mermacero.repositorio.LoteRepositorio;
+import edu.upc.sistemas.mermacero.repositorio.MermaAgrupada;
 import edu.upc.sistemas.mermacero.repositorio.MermaRepositorio;
+import edu.upc.sistemas.mermacero.repositorio.TotalMermas;
 import edu.upc.sistemas.mermacero.repositorio.UsuarioRepositorio;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,6 +25,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 
@@ -174,6 +178,93 @@ class MermaServicioTest {
         List<Merma> resultado = mermaServicio.listarPorFecha(null);
 
         assertThat(resultado).isSameAs(mermas);
+    }
+
+    @Test
+    void debeAgruparLasMermasPorInsumoYMotivo() {
+        LocalDate desde = LocalDate.of(2026, 12, 1);
+        LocalDate hasta = LocalDate.of(2026, 12, 31);
+        List<MermaAgrupada> filas = List.of(
+                new MermaAgrupada(1L, "Papa amarilla", UnidadMedida.KG, MotivoMerma.VENCIMIENTO,
+                        new BigDecimal("10.000"), new BigDecimal("40.00")),
+                new MermaAgrupada(2L, "Arroz", UnidadMedida.KG, MotivoMerma.VENCIMIENTO,
+                        new BigDecimal("3.000"), new BigDecimal("12.00")),
+                new MermaAgrupada(1L, "Papa amarilla", UnidadMedida.KG, MotivoMerma.DETERIORO,
+                        new BigDecimal("2.000"), new BigDecimal("8.00")));
+        when(mermaRepositorio.agruparPorInsumoYMotivo(desde, hasta)).thenReturn(filas);
+
+        ReporteMermas reporte = mermaServicio.reportar(desde, hasta);
+
+        assertThat(reporte.desde()).isEqualTo(desde);
+        assertThat(reporte.hasta()).isEqualTo(hasta);
+        assertThat(reporte.filas()).isSameAs(filas);
+        assertThat(reporte.costoTotal()).isEqualByComparingTo("60.00");
+        assertThat(reporte.porMotivo()).hasSize(2);
+        assertThat(reporte.porMotivo().get(0).motivo()).isEqualTo(MotivoMerma.VENCIMIENTO);
+        assertThat(reporte.porMotivo().get(0).costo()).isEqualByComparingTo("52.00");
+        assertThat(reporte.porMotivo().get(1).motivo()).isEqualTo(MotivoMerma.DETERIORO);
+        assertThat(reporte.porMotivo().get(1).costo()).isEqualByComparingTo("8.00");
+    }
+
+    @Test
+    void debeRechazarElReporteCuandoLaFechaInicialEsMayorQueLaFinal() {
+        assertThatThrownBy(() -> mermaServicio.reportar(LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 9)))
+                .isInstanceOf(SolicitudInvalidaException.class)
+                .hasMessage("La fecha inicial no puede ser mayor que la final.");
+
+        verify(mermaRepositorio, never()).agruparPorInsumoYMotivo(any(LocalDate.class), any(LocalDate.class));
+    }
+
+    @Test
+    void debePermitirElReporteDeUnSoloDia() {
+        LocalDate dia = LocalDate.of(2026, 12, 9);
+        when(mermaRepositorio.agruparPorInsumoYMotivo(dia, dia)).thenReturn(List.of());
+
+        ReporteMermas reporte = mermaServicio.reportar(dia, dia);
+
+        assertThat(reporte.desde()).isEqualTo(dia);
+        assertThat(reporte.hasta()).isEqualTo(dia);
+    }
+
+    @Test
+    void debeDevolverElReporteEnCeroCuandoNoHayMermasEnElRango() {
+        LocalDate desde = LocalDate.of(2026, 12, 1);
+        LocalDate hasta = LocalDate.of(2026, 12, 31);
+        when(mermaRepositorio.agruparPorInsumoYMotivo(desde, hasta)).thenReturn(List.of());
+
+        ReporteMermas reporte = mermaServicio.reportar(desde, hasta);
+
+        assertThat(reporte.costoTotal()).isEqualByComparingTo("0.00");
+        assertThat(reporte.costoTotal().scale()).isEqualTo(2);
+        assertThat(reporte.filas()).isEmpty();
+        assertThat(reporte.porMotivo()).isEmpty();
+    }
+
+    @Test
+    void debeResumirLasMermasDelMesEnCurso() {
+        YearMonth mes = YearMonth.now();
+        when(mermaRepositorio.totalEntreFechas(mes.atDay(1), mes.atEndOfMonth()))
+                .thenReturn(new TotalMermas(new BigDecimal("125.40"), 8L));
+
+        ResumenMermasMes resumen = mermaServicio.resumirMesActual();
+
+        assertThat(resumen.anio()).isEqualTo(mes.getYear());
+        assertThat(resumen.mes()).isEqualTo(mes.getMonthValue());
+        assertThat(resumen.costoTotal()).isEqualByComparingTo("125.40");
+        assertThat(resumen.cantidadMermas()).isEqualTo(8L);
+    }
+
+    @Test
+    void debeResumirElMesEnCursoConCeroCuandoNoHayMermas() {
+        YearMonth mes = YearMonth.now();
+        when(mermaRepositorio.totalEntreFechas(mes.atDay(1), mes.atEndOfMonth()))
+                .thenReturn(new TotalMermas(null, 0L));
+
+        ResumenMermasMes resumen = mermaServicio.resumirMesActual();
+
+        assertThat(resumen.costoTotal()).isEqualByComparingTo("0.00");
+        assertThat(resumen.costoTotal().scale()).isEqualTo(2);
+        assertThat(resumen.cantidadMermas()).isZero();
     }
 
     private Usuario cocineroDePrueba() {
