@@ -3,6 +3,7 @@ package edu.upc.sistemas.mermacero.servicio;
 import edu.upc.sistemas.mermacero.excepcion.RecursoNoEncontradoException;
 import edu.upc.sistemas.mermacero.excepcion.ReglaNegocioException;
 import edu.upc.sistemas.mermacero.excepcion.SolicitudInvalidaException;
+import edu.upc.sistemas.mermacero.modelo.EstadoVenta;
 import edu.upc.sistemas.mermacero.modelo.Plato;
 import edu.upc.sistemas.mermacero.modelo.Usuario;
 import edu.upc.sistemas.mermacero.modelo.Venta;
@@ -17,6 +18,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -24,6 +26,7 @@ import java.util.Set;
 @Service
 public class VentaServicio {
 
+    private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final BigDecimal TOTAL_MAXIMO = new BigDecimal("99999999.99");
 
     private final VentaRepositorio ventaRepositorio;
@@ -53,6 +56,18 @@ public class VentaServicio {
         return ventaRepositorio.save(venta);
     }
 
+    @Transactional
+    public Venta anular(Long id, String motivo) {
+        Venta venta = ventaRepositorio.buscarConDetallesPorId(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe una venta con el ID " + id + "."));
+        validarAnulable(venta);
+        inventarioServicio.restituirPorAnulacion(venta);
+        venta.setEstado(EstadoVenta.ANULADA);
+        venta.setMotivoAnulacion(motivo);
+        venta.setFechaAnulacion(LocalDateTime.now());
+        return venta;
+    }
+
     @Transactional(readOnly = true)
     public List<Venta> listarPorFecha(LocalDate fecha) {
         LocalDate dia = fecha != null ? fecha : LocalDate.now();
@@ -69,6 +84,17 @@ public class VentaServicio {
                 throw new SolicitudInvalidaException(
                         "El plato con el ID " + item.platoId() + " está repetido en la venta.");
             }
+        }
+    }
+
+    private void validarAnulable(Venta venta) {
+        if (venta.getEstado() == EstadoVenta.ANULADA) {
+            throw new ReglaNegocioException("La venta " + venta.getId() + " ya fue anulada.");
+        }
+        LocalDate dia = venta.getFechaHora().toLocalDate();
+        if (dia.isBefore(LocalDate.now())) {
+            throw new ReglaNegocioException("Solo se pueden anular ventas del día de hoy; la venta "
+                    + venta.getId() + " es del " + dia.format(FORMATO_FECHA) + ".");
         }
     }
 

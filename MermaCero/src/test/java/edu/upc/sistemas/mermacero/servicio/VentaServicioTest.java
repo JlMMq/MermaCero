@@ -20,10 +20,12 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 
@@ -169,6 +171,60 @@ class VentaServicioTest {
     }
 
     @Test
+    void debeRestituirElStockCuandoSeAnulaLaVenta() {
+        Venta venta = ventaRegistradaDePrueba(LocalDateTime.now().minusHours(1));
+        when(ventaRepositorio.buscarConDetallesPorId(5L)).thenReturn(Optional.of(venta));
+        LocalDateTime antes = LocalDateTime.now();
+
+        Venta anulada = ventaServicio.anular(5L, "El cliente se equivocó de plato");
+
+        assertThat(anulada.getEstado()).isEqualTo(EstadoVenta.ANULADA);
+        assertThat(anulada.getMotivoAnulacion()).isEqualTo("El cliente se equivocó de plato");
+        assertThat(anulada.getFechaAnulacion()).isAfterOrEqualTo(antes).isBeforeOrEqualTo(LocalDateTime.now());
+        verify(inventarioServicio).restituirPorAnulacion(venta);
+    }
+
+    @Test
+    void debeLanzarExcepcionCuandoNoExisteLaVentaAAnular() {
+        when(ventaRepositorio.buscarConDetallesPorId(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> ventaServicio.anular(99L, "Error de digitación"))
+                .isInstanceOf(RecursoNoEncontradoException.class)
+                .hasMessage("No existe una venta con el ID 99.");
+
+        verify(inventarioServicio, never()).restituirPorAnulacion(any(Venta.class));
+    }
+
+    @Test
+    void debeRechazarLaAnulacionCuandoLaVentaYaEstaAnulada() {
+        Venta venta = ventaRegistradaDePrueba(LocalDateTime.now().minusHours(1));
+        venta.setEstado(EstadoVenta.ANULADA);
+        when(ventaRepositorio.buscarConDetallesPorId(5L)).thenReturn(Optional.of(venta));
+
+        assertThatThrownBy(() -> ventaServicio.anular(5L, "Error de digitación"))
+                .isInstanceOf(ReglaNegocioException.class)
+                .hasMessage("La venta 5 ya fue anulada.");
+
+        verify(inventarioServicio, never()).restituirPorAnulacion(any(Venta.class));
+    }
+
+    @Test
+    void debeRechazarLaAnulacionCuandoLaVentaEsDeUnDiaAnterior() {
+        LocalDateTime ayer = LocalDate.now().minusDays(1).atTime(20, 0);
+        Venta venta = ventaRegistradaDePrueba(ayer);
+        when(ventaRepositorio.buscarConDetallesPorId(5L)).thenReturn(Optional.of(venta));
+
+        assertThatThrownBy(() -> ventaServicio.anular(5L, "Error de digitación"))
+                .isInstanceOf(ReglaNegocioException.class)
+                .hasMessage("Solo se pueden anular ventas del día de hoy; la venta 5 es del "
+                        + ayer.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ".");
+
+        assertThat(venta.getEstado()).isEqualTo(EstadoVenta.REGISTRADA);
+        assertThat(venta.getMotivoAnulacion()).isNull();
+        verify(inventarioServicio, never()).restituirPorAnulacion(any(Venta.class));
+    }
+
+    @Test
     void debeListarLasVentasDeLaFechaIndicada() {
         LocalDate fecha = LocalDate.of(2026, 12, 8);
         List<Venta> ventas = List.of(new Venta(fecha.atTime(10, 30), cajeroDePrueba()));
@@ -190,6 +246,12 @@ class VentaServicioTest {
         List<Venta> resultado = ventaServicio.listarPorFecha(null);
 
         assertThat(resultado).isSameAs(ventas);
+    }
+
+    private Venta ventaRegistradaDePrueba(LocalDateTime fechaHora) {
+        Venta venta = new Venta(fechaHora, cajeroDePrueba());
+        ReflectionTestUtils.setField(venta, "id", 5L);
+        return venta;
     }
 
     private Usuario cajeroDePrueba() {

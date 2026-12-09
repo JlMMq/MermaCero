@@ -1,5 +1,6 @@
 package edu.upc.sistemas.mermacero.api;
 
+import edu.upc.sistemas.mermacero.api.dto.AnulacionRequest;
 import edu.upc.sistemas.mermacero.api.dto.ErrorResponse;
 import edu.upc.sistemas.mermacero.api.dto.VentaRequest;
 import edu.upc.sistemas.mermacero.api.dto.VentaResponse;
@@ -54,6 +55,21 @@ public class VentaController {
         Venta venta = ventaServicio.registrar(items, authentication.getName());
         return ResponseEntity.created(URI.create("/api/ventas/" + venta.getId()))
                 .body(VentaResponse.desdeEntidad(venta));
+    }
+
+    @PatchMapping("/{id}/anular")
+    @Operation(summary = "Anular una venta del día y devolver los insumos a sus lotes")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Venta anulada y stock restituido"),
+            @ApiResponse(responseCode = "400", description = "Motivo ausente o mayor a 200 caracteres",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "No existe la venta",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "422", description = "La venta ya está anulada o es de un día anterior",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    public VentaResponse anular(@PathVariable Long id, @Valid @RequestBody AnulacionRequest request) {
+        return VentaResponse.desdeEntidad(ventaServicio.anular(id, request.motivo()));
     }
 
     @GetMapping

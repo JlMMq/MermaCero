@@ -22,6 +22,12 @@ public record VentaResponse(
         @Schema(description = "Estado de la venta", example = "REGISTRADA")
         EstadoVenta estado,
 
+        @Schema(description = "Motivo de la anulación, nulo si la venta no está anulada", example = "El cliente se equivocó de plato")
+        String motivoAnulacion,
+
+        @Schema(description = "Fecha y hora de la anulación, nula si la venta no está anulada", example = "2026-12-09T14:10:00")
+        LocalDateTime fechaAnulacion,
+
         @Schema(description = "Nombre del usuario que registró la venta", example = "Administrador")
         String usuarioNombre,
 
@@ -35,6 +41,8 @@ public record VentaResponse(
                 venta.getFechaHora(),
                 venta.getTotal(),
                 venta.getEstado(),
+                venta.getMotivoAnulacion(),
+                venta.getFechaAnulacion(),
                 venta.getUsuario().getNombre(),
                 venta.getDetalles().stream().map(DetalleVentaResponse::desdeEntidad).toList());
     }

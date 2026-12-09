@@ -40,6 +40,18 @@ public class InventarioServicio {
         requeridos.forEach((insumo, cantidad) -> insumo.setStockActual(insumo.getStockActual().subtract(cantidad)));
     }
 
+    @Transactional
+    public void restituirPorAnulacion(Venta venta) {
+        for (VentaDetalle detalle : venta.getDetalles()) {
+            for (ConsumoLote consumo : detalle.getConsumos()) {
+                Lote lote = consumo.getLote();
+                lote.setCantidadDisponible(lote.getCantidadDisponible().add(consumo.getCantidad()));
+                Insumo insumo = lote.getInsumo();
+                insumo.setStockActual(insumo.getStockActual().add(consumo.getCantidad()));
+            }
+        }
+    }
+
     private Map<Insumo, BigDecimal> calcularRequeridos(Venta venta) {
         Map<Insumo, BigDecimal> requeridos = new LinkedHashMap<>();
         for (VentaDetalle detalle : venta.getDetalles()) {

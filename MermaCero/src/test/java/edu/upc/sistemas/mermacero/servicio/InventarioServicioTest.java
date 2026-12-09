@@ -174,6 +174,42 @@ class InventarioServicioTest {
         assertThat(papa.getStockActual()).isEqualByComparingTo("5.000");
     }
 
+    @Test
+    void debeRestituirElStockDeLosLotesYDeLosInsumosCuandoSeAnulaLaVenta() {
+        Insumo arroz = insumoDePrueba(1L, "Arroz", "9.000");
+        Insumo pollo = insumoDePrueba(2L, "Pollo", "1.000");
+        Lote loteArroz = loteDePrueba(arroz, "10.000", 10);
+        loteArroz.setCantidadDisponible(new BigDecimal("6.000"));
+        Lote segundoLoteArroz = loteDePrueba(arroz, "10.000", 20);
+        segundoLoteArroz.setCantidadDisponible(new BigDecimal("3.000"));
+        Lote lotePollo = loteDePrueba(pollo, "2.000", 5);
+        lotePollo.setCantidadDisponible(new BigDecimal("1.000"));
+        VentaDetalle detalle = detalleDePrueba(platoConInsumo(arroz, "1.000"), 1);
+        detalle.agregarConsumo(new ConsumoLote(loteArroz, new BigDecimal("1.000")));
+        detalle.agregarConsumo(new ConsumoLote(segundoLoteArroz, new BigDecimal("2.000")));
+        VentaDetalle otroDetalle = detalleDePrueba(platoConInsumo(pollo, "1.000"), 1);
+        otroDetalle.agregarConsumo(new ConsumoLote(lotePollo, new BigDecimal("1.000")));
+        Venta venta = ventaDePrueba(detalle, otroDetalle);
+
+        inventarioServicio.restituirPorAnulacion(venta);
+
+        assertThat(loteArroz.getCantidadDisponible()).isEqualByComparingTo("7.000");
+        assertThat(segundoLoteArroz.getCantidadDisponible()).isEqualByComparingTo("5.000");
+        assertThat(lotePollo.getCantidadDisponible()).isEqualByComparingTo("2.000");
+        assertThat(arroz.getStockActual()).isEqualByComparingTo("12.000");
+        assertThat(pollo.getStockActual()).isEqualByComparingTo("2.000");
+    }
+
+    @Test
+    void debeNoCambiarNingunStockCuandoLaVentaNoTieneConsumos() {
+        Insumo arroz = insumoDePrueba(1L, "Arroz", "9.000");
+        Venta venta = ventaDePrueba(detalleDePrueba(platoConInsumo(arroz, "1.000"), 1));
+
+        inventarioServicio.restituirPorAnulacion(venta);
+
+        assertThat(arroz.getStockActual()).isEqualByComparingTo("9.000");
+    }
+
     private Insumo insumoDePrueba(Long id, String nombre, String stockActual) {
         Insumo insumo = new Insumo(nombre, UnidadMedida.KG, "Varios", BigDecimal.ONE);
         ReflectionTestUtils.setField(insumo, "id", id);
