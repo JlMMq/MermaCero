@@ -2,6 +2,7 @@ package edu.upc.sistemas.mermacero.api.dto;
 
 import edu.upc.sistemas.mermacero.modelo.UnidadMedida;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -21,6 +22,6 @@ public record InsumoRequest(
         @NotBlank @Size(max = 50) String categoria,
 
         @Schema(description = "Stock mínimo antes de generar alerta", example = "15")
-        @NotNull @PositiveOrZero BigDecimal stockMinimo
+        @NotNull @PositiveOrZero @Digits(integer = 9, fraction = 3) BigDecimal stockMinimo
 ) {
 }
