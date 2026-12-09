@@ -188,6 +188,16 @@ class InsumoServicioTest {
         verify(insumoRepositorio, never()).delete(any(Insumo.class));
     }
 
+    @Test
+    void debeListarLosInsumosEnAlertaDeStock() {
+        List<Insumo> alertas = List.of(insumoDePrueba());
+        when(insumoRepositorio.findAlertasStock()).thenReturn(alertas);
+
+        List<Insumo> resultado = insumoServicio.listarAlertasStock();
+
+        assertThat(resultado).isSameAs(alertas);
+    }
+
     private Insumo insumoDePrueba() {
         return new Insumo("Papa amarilla", UnidadMedida.KG, "Tubérculos", new BigDecimal("15"));
     }

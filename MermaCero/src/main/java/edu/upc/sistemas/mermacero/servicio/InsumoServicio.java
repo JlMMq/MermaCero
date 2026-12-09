@@ -43,6 +43,11 @@ public class InsumoServicio {
     }
 
     @Transactional(readOnly = true)
+    public List<Insumo> listarAlertasStock() {
+        return insumoRepositorio.findAlertasStock();
+    }
+
+    @Transactional(readOnly = true)
     public Insumo buscarPorId(Long id) {
         return buscarInsumo(id);
     }

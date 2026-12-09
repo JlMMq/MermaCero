@@ -59,6 +59,15 @@ public class InsumoController {
         return insumoServicio.listar().stream().map(InsumoResponse::desdeEntidad).toList();
     }
 
+    @GetMapping("/alertas-stock")
+    @Operation(summary = "Listar los insumos con stock igual o menor al mínimo")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Insumos en alerta ordenados por nombre")
+    })
+    public List<InsumoResponse> listarAlertasStock() {
+        return insumoServicio.listarAlertasStock().stream().map(InsumoResponse::desdeEntidad).toList();
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Obtener un insumo por su ID")
     @ApiResponses(value = {
@@ -70,7 +79,8 @@ public class InsumoController {
         Insumo insumo = insumoServicio.buscarPorId(id);
         return EntityModel.of(InsumoResponse.desdeEntidad(insumo),
                 linkTo(methodOn(InsumoController.class).buscarPorId(id)).withSelfRel(),
-                linkTo(methodOn(InsumoController.class).listar()).withRel("insumos"));
+                linkTo(methodOn(InsumoController.class).listar()).withRel("insumos"),
+                linkTo(methodOn(InsumoController.class).listarAlertasStock()).withRel("alertas"));
     }
 
     @PutMapping("/{id}")

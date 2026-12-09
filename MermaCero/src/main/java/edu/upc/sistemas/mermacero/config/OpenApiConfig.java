@@ -53,6 +53,9 @@ public class OpenApiConfig {
                                 .description("Registro de ventas con descuento automático de insumos"),
                         new Tag()
                                 .name("Usuarios")
-                                .description("Gestión de usuarios y roles, solo para administradores")));
+                                .description("Gestión de usuarios y roles, solo para administradores"),
+                        new Tag()
+                                .name("Lotes")
+                                .description("Consulta de lotes de insumos y sus vencimientos")));
     }
 }

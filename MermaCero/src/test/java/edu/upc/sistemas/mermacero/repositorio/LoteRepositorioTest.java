@@ -69,6 +69,57 @@ class LoteRepositorioTest {
         assertThat(lotes).containsExactly(lotePapa);
     }
 
+    @Test
+    void debeListarLosLotesPorVencerOrdenadosPorFecha() {
+        Insumo papa = guardarInsumo("Papa amarilla");
+        Compra compra = guardarCompra();
+        Lote venceEnSeis = guardarLote(compra, papa, "5.000", 6);
+        Lote venceEnDos = guardarLote(compra, papa, "5.000", 2);
+        Lote venceEnCuatro = guardarLote(compra, papa, "5.000", 4);
+
+        List<Lote> lotes = loteRepositorio.findPorVencer(LocalDate.now().plusDays(7));
+
+        assertThat(lotes).containsExactly(venceEnDos, venceEnCuatro, venceEnSeis);
+    }
+
+    @Test
+    void debeIncluirLosLotesYaVencidosEnLosPorVencer() {
+        Insumo papa = guardarInsumo("Papa amarilla");
+        Compra compra = guardarCompra();
+        Lote vencido = guardarLote(compra, papa, "5.000", -3);
+        Lote vigente = guardarLote(compra, papa, "5.000", 3);
+
+        List<Lote> lotes = loteRepositorio.findPorVencer(LocalDate.now().plusDays(7));
+
+        assertThat(lotes).containsExactly(vencido, vigente);
+    }
+
+    @Test
+    void debeExcluirLosLotesSinCantidadDisponibleDeLosPorVencer() {
+        Insumo papa = guardarInsumo("Papa amarilla");
+        Compra compra = guardarCompra();
+        Lote agotado = guardarLote(compra, papa, "5.000", 2);
+        agotado.setCantidadDisponible(BigDecimal.ZERO);
+        Lote conStock = guardarLote(compra, papa, "5.000", 3);
+        entityManager.flush();
+
+        List<Lote> lotes = loteRepositorio.findPorVencer(LocalDate.now().plusDays(7));
+
+        assertThat(lotes).containsExactly(conStock);
+    }
+
+    @Test
+    void debeExcluirLosLotesQueVencenDespuesDelLimiteEIncluirElDiaLimite() {
+        Insumo papa = guardarInsumo("Papa amarilla");
+        Compra compra = guardarCompra();
+        Lote enElLimite = guardarLote(compra, papa, "5.000", 7);
+        guardarLote(compra, papa, "5.000", 8);
+
+        List<Lote> lotes = loteRepositorio.findPorVencer(LocalDate.now().plusDays(7));
+
+        assertThat(lotes).containsExactly(enElLimite);
+    }
+
     private Insumo guardarInsumo(String nombre) {
         return entityManager.persist(new Insumo(nombre, UnidadMedida.KG, "Varios", BigDecimal.ONE));
     }
