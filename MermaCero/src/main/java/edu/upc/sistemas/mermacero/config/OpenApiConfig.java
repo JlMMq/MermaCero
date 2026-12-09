@@ -50,6 +50,9 @@ public class OpenApiConfig {
                                 .description("Compras de insumos a proveedores, registradas por lotes"),
                         new Tag()
                                 .name("Ventas")
-                                .description("Registro de ventas con descuento automático de insumos")));
+                                .description("Registro de ventas con descuento automático de insumos"),
+                        new Tag()
+                                .name("Usuarios")
+                                .description("Gestión de usuarios y roles, solo para administradores")));
     }
 }
