@@ -47,6 +47,9 @@ public class OpenApiConfig {
                                 .description("Proveedores de insumos del restaurante"),
                         new Tag()
                                 .name("Compras")
-                                .description("Compras de insumos a proveedores, registradas por lotes")));
+                                .description("Compras de insumos a proveedores, registradas por lotes"),
+                        new Tag()
+                                .name("Ventas")
+                                .description("Registro de ventas con descuento automático de insumos")));
     }
 }
