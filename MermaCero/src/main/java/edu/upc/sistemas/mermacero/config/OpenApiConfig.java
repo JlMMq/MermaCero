@@ -38,6 +38,9 @@ public class OpenApiConfig {
                                 .description("Inicio de sesión y generación del token JWT"),
                         new Tag()
                                 .name("Insumos")
-                                .description("Catálogo de insumos del restaurante")));
+                                .description("Catálogo de insumos del restaurante"),
+                        new Tag()
+                                .name("Platos")
+                                .description("Carta de platos del restaurante")));
     }
 }
