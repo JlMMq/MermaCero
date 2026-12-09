@@ -1,6 +1,7 @@
 package edu.upc.sistemas.mermacero.api.dto;
 
 import edu.upc.sistemas.mermacero.modelo.Plato;
+import edu.upc.sistemas.mermacero.servicio.CostoPlato;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.BigDecimal;
@@ -20,15 +21,23 @@ public record PlatoResponse(
         BigDecimal precioVenta,
 
         @Schema(description = "Indica si el plato está disponible en la carta", example = "true")
-        boolean activo
+        boolean activo,
+
+        @Schema(description = "Costo estimado de la receta, 0.00 si no tiene receta", example = "9.45")
+        BigDecimal costoEstimado,
+
+        @Schema(description = "Margen en porcentaje del precio, nulo si el plato no tiene receta", example = "66.84")
+        BigDecimal margen
 ) {
 
-    public static PlatoResponse desdeEntidad(Plato plato) {
+    public static PlatoResponse desdeEntidad(Plato plato, CostoPlato costo) {
         return new PlatoResponse(
                 plato.getId(),
                 plato.getNombre(),
                 plato.getCategoria(),
                 plato.getPrecioVenta(),
-                plato.isActivo());
+                plato.isActivo(),
+                costo.costoEstimado(),
+                costo.margen());
     }
 }

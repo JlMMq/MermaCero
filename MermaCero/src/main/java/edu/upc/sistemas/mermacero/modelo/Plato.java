@@ -26,7 +26,7 @@ public class Plato {
     @Column(nullable = false)
     private boolean activo;
 
-    @OneToMany(mappedBy = "plato", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "plato", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<RecetaDetalle> receta = new ArrayList<>();
 
     protected Plato() {

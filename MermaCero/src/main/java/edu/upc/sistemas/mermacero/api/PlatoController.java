@@ -1,9 +1,12 @@
 package edu.upc.sistemas.mermacero.api;
 
+import edu.upc.sistemas.mermacero.api.dto.CostoPlatoResponse;
 import edu.upc.sistemas.mermacero.api.dto.ErrorResponse;
 import edu.upc.sistemas.mermacero.api.dto.PlatoRequest;
 import edu.upc.sistemas.mermacero.api.dto.PlatoResponse;
+import edu.upc.sistemas.mermacero.api.dto.RecetaRequest;
 import edu.upc.sistemas.mermacero.modelo.Plato;
+import edu.upc.sistemas.mermacero.servicio.ItemReceta;
 import edu.upc.sistemas.mermacero.servicio.PlatoServicio;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -46,7 +49,7 @@ public class PlatoController {
     public ResponseEntity<PlatoResponse> registrar(@Valid @RequestBody PlatoRequest request) {
         Plato plato = platoServicio.registrar(request.nombre(), request.categoria(), request.precioVenta());
         return ResponseEntity.created(URI.create("/api/platos/" + plato.getId()))
-                .body(PlatoResponse.desdeEntidad(plato));
+                .body(aRespuesta(plato));
     }
 
     @GetMapping
@@ -55,7 +58,7 @@ public class PlatoController {
             @ApiResponse(responseCode = "200", description = "Lista de platos")
     })
     public List<PlatoResponse> listar() {
-        return platoServicio.listar().stream().map(PlatoResponse::desdeEntidad).toList();
+        return platoServicio.listar().stream().map(this::aRespuesta).toList();
     }
 
     @GetMapping("/{id}")
@@ -67,9 +70,11 @@ public class PlatoController {
     })
     public EntityModel<PlatoResponse> buscarPorId(@PathVariable Long id) {
         Plato plato = platoServicio.buscarPorId(id);
-        return EntityModel.of(PlatoResponse.desdeEntidad(plato),
+        return EntityModel.of(aRespuesta(plato),
                 linkTo(methodOn(PlatoController.class).buscarPorId(id)).withSelfRel(),
-                linkTo(methodOn(PlatoController.class).listar()).withRel("platos"));
+                linkTo(methodOn(PlatoController.class).listar()).withRel("platos"),
+                linkTo(methodOn(PlatoController.class).definirReceta(id, null)).withRel("receta"),
+                linkTo(methodOn(PlatoController.class).calcularCosto(id)).withRel("costo"));
     }
 
     @PutMapping("/{id}")
@@ -85,6 +90,37 @@ public class PlatoController {
     })
     public PlatoResponse actualizar(@PathVariable Long id, @Valid @RequestBody PlatoRequest request) {
         Plato plato = platoServicio.actualizar(id, request.nombre(), request.categoria(), request.precioVenta());
-        return PlatoResponse.desdeEntidad(plato);
+        return aRespuesta(plato);
+    }
+
+    @PutMapping("/{id}/receta")
+    @Operation(summary = "Definir la receta completa de un plato y obtener su costo")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Receta guardada con su desglose de costo"),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos o insumo repetido en la receta",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "No existe el plato o alguno de los insumos",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    public CostoPlatoResponse definirReceta(@PathVariable Long id, @Valid @RequestBody RecetaRequest request) {
+        List<ItemReceta> items = request.detalles().stream()
+                .map(detalle -> new ItemReceta(detalle.insumoId(), detalle.cantidad()))
+                .toList();
+        return CostoPlatoResponse.desdeCosto(platoServicio.definirReceta(id, items));
+    }
+
+    @GetMapping("/{id}/costo")
+    @Operation(summary = "Obtener el costo estimado y el margen de un plato")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Desglose de costo del plato"),
+            @ApiResponse(responseCode = "404", description = "No existe el plato",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    public CostoPlatoResponse calcularCosto(@PathVariable Long id) {
+        return CostoPlatoResponse.desdeCosto(platoServicio.calcularCosto(id));
+    }
+
+    private PlatoResponse aRespuesta(Plato plato) {
+        return PlatoResponse.desdeEntidad(plato, platoServicio.calcularCosto(plato));
     }
 }
