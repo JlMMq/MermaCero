@@ -32,8 +32,12 @@ public class OpenApiConfig {
                         .scheme("bearer")
                         .bearerFormat("JWT")))
                 .addSecurityItem(new SecurityRequirement().addList("bearerAuth"))
-                .tags(List.of(new Tag()
-                        .name("Autenticación")
-                        .description("Inicio de sesión y generación del token JWT")));
+                .tags(List.of(
+                        new Tag()
+                                .name("Autenticación")
+                                .description("Inicio de sesión y generación del token JWT"),
+                        new Tag()
+                                .name("Insumos")
+                                .description("Catálogo de insumos del restaurante")));
     }
 }
