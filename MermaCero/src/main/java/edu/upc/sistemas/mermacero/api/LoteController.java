@@ -26,6 +26,19 @@ public class LoteController {
         this.loteServicio = loteServicio;
     }
 
+    @GetMapping
+    @Operation(summary = "Listar los lotes con stock de un insumo, incluidos los vencidos")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lotes del insumo ordenados por fecha de vencimiento"),
+            @ApiResponse(responseCode = "400", description = "Falta el parámetro insumoId o no es válido",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    public List<LoteResponse> listarPorInsumo(
+            @Parameter(description = "Identificador del insumo", example = "1")
+            @RequestParam Long insumoId) {
+        return loteServicio.listarConStockPorInsumo(insumoId).stream().map(LoteResponse::desdeEntidad).toList();
+    }
+
     @GetMapping("/por-vencer")
     @Operation(summary = "Listar los lotes con stock que vencen en los próximos días, incluidos los ya vencidos")
     @ApiResponses(value = {

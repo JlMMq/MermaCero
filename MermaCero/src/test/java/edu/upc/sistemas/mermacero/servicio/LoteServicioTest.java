@@ -29,6 +29,16 @@ class LoteServicioTest {
     private LoteServicio loteServicio;
 
     @Test
+    void debeListarLosLotesConStockDelInsumo() {
+        List<Lote> lotes = List.of();
+        when(loteRepositorio.findConStockPorInsumo(3L)).thenReturn(lotes);
+
+        List<Lote> resultado = loteServicio.listarConStockPorInsumo(3L);
+
+        assertThat(resultado).isSameAs(lotes);
+    }
+
+    @Test
     void debeConsultarLosLotesQueVencenHastaHoyMasLosDiasIndicados() {
         List<Lote> lotes = List.of();
         when(loteRepositorio.findPorVencer(LocalDate.now().plusDays(7))).thenReturn(lotes);

@@ -120,6 +120,30 @@ class LoteRepositorioTest {
         assertThat(lotes).containsExactly(enElLimite);
     }
 
+    @Test
+    void debeListarLosLotesConStockDeUnInsumoIncluidosLosVencidosOrdenadosPorVencimiento() {
+        Insumo papa = guardarInsumo("Papa amarilla");
+        Insumo arroz = guardarInsumo("Arroz");
+        Compra compra = guardarCompra();
+        Lote vigente = guardarLote(compra, papa, "5.000", 10);
+        Lote vencido = guardarLote(compra, papa, "5.000", -4);
+        Lote agotado = guardarLote(compra, papa, "5.000", 2);
+        agotado.setCantidadDisponible(BigDecimal.ZERO);
+        guardarLote(compra, arroz, "5.000", 3);
+        entityManager.flush();
+
+        List<Lote> lotes = loteRepositorio.findConStockPorInsumo(papa.getId());
+
+        assertThat(lotes).containsExactly(vencido, vigente);
+    }
+
+    @Test
+    void debeDevolverUnaListaVaciaCuandoElInsumoNoTieneLotesConStock() {
+        List<Lote> lotes = loteRepositorio.findConStockPorInsumo(999L);
+
+        assertThat(lotes).isEmpty();
+    }
+
     private Insumo guardarInsumo(String nombre) {
         return entityManager.persist(new Insumo(nombre, UnidadMedida.KG, "Varios", BigDecimal.ONE));
     }

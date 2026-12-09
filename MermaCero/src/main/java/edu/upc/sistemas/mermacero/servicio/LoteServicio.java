@@ -19,6 +19,11 @@ public class LoteServicio {
     }
 
     @Transactional(readOnly = true)
+    public List<Lote> listarConStockPorInsumo(Long insumoId) {
+        return loteRepositorio.findConStockPorInsumo(insumoId);
+    }
+
+    @Transactional(readOnly = true)
     public List<Lote> listarPorVencer(int dias) {
         if (dias < 0) {
             throw new SolicitudInvalidaException("El número de días no puede ser negativo.");

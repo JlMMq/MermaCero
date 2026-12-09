@@ -56,6 +56,9 @@ public class OpenApiConfig {
                                 .description("Gestión de usuarios y roles, solo para administradores"),
                         new Tag()
                                 .name("Lotes")
-                                .description("Consulta de lotes de insumos y sus vencimientos")));
+                                .description("Consulta de lotes de insumos y sus vencimientos"),
+                        new Tag()
+                                .name("Mermas")
+                                .description("Registro de mermas y pérdidas de insumos por lote")));
     }
 }
