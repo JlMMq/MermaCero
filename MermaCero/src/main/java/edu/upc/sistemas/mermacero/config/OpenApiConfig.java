@@ -41,6 +41,12 @@ public class OpenApiConfig {
                                 .description("Catálogo de insumos del restaurante"),
                         new Tag()
                                 .name("Platos")
-                                .description("Carta de platos del restaurante")));
+                                .description("Carta de platos del restaurante"),
+                        new Tag()
+                                .name("Proveedores")
+                                .description("Proveedores de insumos del restaurante"),
+                        new Tag()
+                                .name("Compras")
+                                .description("Compras de insumos a proveedores, registradas por lotes")));
     }
 }
