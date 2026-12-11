@@ -24,7 +24,6 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 @RestController
 @RequestMapping("/api/insumos")
-@CrossOrigin(origins = "*")
 @Tag(name = "Insumos", description = "Catálogo de insumos del restaurante")
 public class InsumoController {
 

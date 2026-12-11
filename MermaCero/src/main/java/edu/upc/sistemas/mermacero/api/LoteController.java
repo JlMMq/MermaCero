@@ -16,7 +16,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/lotes")
-@CrossOrigin(origins = "*")
 @Tag(name = "Lotes", description = "Consulta de lotes de insumos y sus vencimientos")
 public class LoteController {
 

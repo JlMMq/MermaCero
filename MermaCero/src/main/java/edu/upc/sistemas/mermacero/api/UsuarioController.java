@@ -21,7 +21,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/usuarios")
-@CrossOrigin(origins = "*")
 @Tag(name = "Usuarios", description = "Gestión de usuarios y roles, solo para administradores")
 public class UsuarioController {
 

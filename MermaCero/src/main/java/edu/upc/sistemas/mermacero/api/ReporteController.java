@@ -18,7 +18,6 @@ import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/reportes")
-@CrossOrigin(origins = "*")
 @Tag(name = "Reportes", description = "Reportes de mermas para administradores")
 public class ReporteController {
 

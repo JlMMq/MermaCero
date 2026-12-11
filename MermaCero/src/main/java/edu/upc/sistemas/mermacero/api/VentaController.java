@@ -26,7 +26,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/ventas")
-@CrossOrigin(origins = "*")
 @Tag(name = "Ventas", description = "Registro de ventas con descuento automático de insumos")
 public class VentaController {
 

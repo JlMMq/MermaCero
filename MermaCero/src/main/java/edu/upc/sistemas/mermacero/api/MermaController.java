@@ -24,7 +24,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/mermas")
-@CrossOrigin(origins = "*")
 @Tag(name = "Mermas", description = "Registro de mermas y pérdidas de insumos por lote")
 public class MermaController {
 
