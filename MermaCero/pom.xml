@@ -31,6 +31,11 @@
         <jjwt.version>0.12.6</jjwt.version>
         <springdoc.version>3.2.1</springdoc.version>
         <jacoco.version>0.8.16</jacoco.version>
+        <sonar.projectKey>mermacero</sonar.projectKey>
+        <sonar.projectName>MermaCero</sonar.projectName>
+        <sonar.host.url>http://localhost:9000</sonar.host.url>
+        <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+        <sonar.coverage.exclusions>**/MermaCeroApplication.java</sonar.coverage.exclusions>
     </properties>
     <dependencies>
         <dependency>
