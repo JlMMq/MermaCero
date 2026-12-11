@@ -73,8 +73,8 @@ public class PlatoController {
         return EntityModel.of(aRespuesta(plato),
                 linkTo(methodOn(PlatoController.class).buscarPorId(id)).withSelfRel(),
                 linkTo(methodOn(PlatoController.class).listar()).withRel("platos"),
-                linkTo(methodOn(PlatoController.class).definirReceta(id, null)).withRel("receta"),
-                linkTo(methodOn(PlatoController.class).calcularCosto(id)).withRel("costo"));
+                linkTo(PlatoController.class).slash(id).slash("receta").withRel("receta"),
+                linkTo(PlatoController.class).slash(id).slash("costo").withRel("costo"));
     }
 
     @PutMapping("/{id}")
